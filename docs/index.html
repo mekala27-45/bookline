@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bookline live demo</title>
+<meta name="description" content="Appointment booking dialogue demo with ambiguity checks, conflict alternatives, corrections, and explicit confirmation.">
+<style>
+  :root{
+    --ink:#10222e; --muted:#55707f; --paper:#f4f9fa; --card:#ffffff;
+    --teal:#0b7285; --cyan:#15aabf; --mint:#63e6be; --coral:#ff7a59;
+    --sand:#ffd8a8; --line:#dcebee; --good:#087f5b; --warn:#e8590c;
+    --shadow:0 18px 45px rgba(8,47,66,.14); --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--paper);line-height:1.55}
+  a{color:var(--teal)}
+  :focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:8px}
+  .hero{position:relative;overflow:hidden;color:#fff;padding:56px 20px 92px;
+    background:linear-gradient(125deg,#062a3a 0%,#0b7285 45%,#15aabf 72%,#ff7a59 130%)}
+  .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);opacity:.5;animation:float 9s ease-in-out infinite}
+  .hero::before{width:340px;height:340px;right:-90px;top:-140px;background:radial-gradient(circle at 35% 35%,#99f6e4,#0b7285 70%)}
+  .hero::after{width:220px;height:220px;left:-70px;bottom:-110px;background:radial-gradient(circle at 35% 35%,#ffd8a8,#ff7a59 72%);animation-delay:-4s}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(18px)}}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+  .eyebrow{display:inline-block;padding:5px 14px;border:1px solid rgba(255,255,255,.55);border-radius:999px;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;background:rgba(255,255,255,.12)}
+  h1{font-size:clamp(2.6rem,7vw,4.4rem);margin:16px 0 8px;letter-spacing:-.02em;line-height:1.05}
+  .tagline{font-size:clamp(1.05rem,2.6vw,1.35rem);max-width:640px;margin:0;color:#e6f7f9}
+  .badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  .badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:7px 14px;border-radius:999px;font-size:.88rem;backdrop-filter:blur(4px)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:-58px auto 0;position:relative;z-index:2}
+  .stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;text-align:center;transition:transform .25s ease}
+  .stat:hover{transform:translateY(-5px)}
+  .stat b{display:block;font-size:1.9rem;background:linear-gradient(90deg,var(--teal),var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat span{color:var(--muted);font-size:.9rem}
+  main{padding:38px 0 10px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 20px}
+  .preset{border:2px solid var(--line);background:#fff;color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.95rem;cursor:pointer;transition:all .2s ease}
+  .preset:hover{border-color:var(--cyan);transform:translateY(-2px)}
+  .preset[aria-pressed="true"]{background:linear-gradient(90deg,var(--teal),var(--cyan));color:#fff;border-color:transparent;box-shadow:0 10px 24px rgba(11,114,133,.35)}
+  .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:start}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+  .card h2{margin:0 0 4px;font-size:1.25rem}
+  .card .sub{color:var(--muted);margin:0 0 16px;font-size:.94rem}
+  .progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:18px}
+  .progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--mint),var(--cyan),var(--coral));transition:width .5s ease}
+  .chat{display:flex;flex-direction:column;gap:12px;min-height:340px}
+  .msg{max-width:86%;padding:12px 16px;border-radius:18px;animation:pop .35s ease both;font-size:.98rem}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .msg.caller{align-self:flex-end;background:linear-gradient(120deg,var(--teal),var(--cyan));color:#fff;border-bottom-right-radius:6px}
+  .msg.agent{align-self:flex-start;background:#eef7f8;border:1px solid var(--line);border-bottom-left-radius:6px}
+  .msg .who{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin-bottom:3px}
+  .msg.alert{background:#fff4e6;border-color:var(--sand)}
+  .msg.done{background:#e6fcf5;border-color:var(--mint)}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+  .chip{border:2px dashed var(--cyan);background:#fff;color:var(--teal);padding:8px 16px;border-radius:999px;cursor:pointer;font-size:.93rem;transition:all .18s ease}
+  .chip:hover{background:var(--teal);color:#fff;border-style:solid;transform:translateY(-2px)}
+  .actions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+  .btn{border:none;cursor:pointer;padding:13px 26px;border-radius:999px;font-size:1rem;font-weight:600;transition:all .2s ease}
+  .btn.primary{background:linear-gradient(90deg,var(--coral),#ffa94d);color:#fff;box-shadow:0 12px 26px rgba(255,122,89,.4)}
+  .btn.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 16px 32px rgba(255,122,89,.5)}
+  .btn.primary:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .btn.ghost{background:#fff;border:2px solid var(--line);color:var(--ink)}
+  .btn.ghost:hover{border-color:var(--cyan)}
+  .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+  .slot{background:#f7fbfc;border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:all .3s ease}
+  .slot span{display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .slot b{font-size:1rem}
+  .slot.filled{border-color:var(--mint);background:#e6fcf5}
+  .slot.asking{border-color:var(--coral);background:#fff4e6;animation:pulse 1.4s ease infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,122,89,.35)}50%{box-shadow:0 0 0 7px rgba(255,122,89,0)}}
+  .day{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+  .time{padding:9px 4px;text-align:center;border-radius:11px;font-size:.88rem;border:1px solid var(--line);background:#f7fbfc;transition:all .3s ease}
+  .time.taken{background:#ffe3e3;border-color:#ffc9c9;color:#a61e1e;text-decoration:line-through}
+  .time.open{background:#e6fcf5;border-color:var(--mint);color:var(--good);font-weight:600}
+  .time.picked{background:linear-gradient(120deg,var(--teal),var(--cyan));color:#fff;font-weight:700;transform:scale(1.06)}
+  .note{margin-top:16px;padding:14px 16px;border-radius:14px;background:#10222e;color:#d3f4f9;font-size:.92rem}
+  .note b{color:var(--mint)}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:26px 0}
+  .step{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;transition:transform .25s ease}
+  .step:hover{transform:translateY(-5px)}
+  .step .n{display:inline-flex;width:36px;height:36px;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;background:linear-gradient(120deg,var(--teal),var(--coral));margin-bottom:12px}
+  .step h3{margin:0 0 6px;font-size:1.05rem}
+  .step p{margin:0;color:var(--muted);font-size:.94rem}
+  footer{padding:30px 20px 44px;text-align:center;color:var(--muted)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-width:820px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+    .how{grid-template-columns:1fr}
+    .msg{max-width:94%}
+    .hero{padding:44px 20px 86px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Live demo</span>
+    <h1>bookline</h1>
+    <p class="tagline">An appointment booking agent that asks instead of guessing. Ambiguous hours, timezone checks, conflicts with open alternatives, and no write without an explicit yes.</p>
+    <div class="badges">
+      <span class="badge">Go, standard library only</span>
+      <span class="badge">Slot filling dialogue</span>
+      <span class="badge">Idempotent writes</span>
+      <span class="badge">Approval gated messages</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="stats" aria-label="Evaluation highlights">
+    <div class="stat"><b>20</b><span>labeled dialogues</span></div>
+    <div class="stat"><b>1.000</b><span>task completion</span></div>
+    <div class="stat"><b>32</b><span>tests, race clean</span></div>
+    <div class="stat"><b>0</b><span>double bookings</span></div>
+  </section>
+</div>
+
+<main class="wrap">
+  <h2>Try a booking call</h2>
+  <p style="color:var(--muted);margin-top:0">Pick a scenario, then step through the call. Suggested replies appear as chips. Watch the slots fill and the calendar react.</p>
+  <div class="presets" role="group" aria-label="Scenarios">
+    <button class="preset" data-preset="conflict" aria-pressed="true">Conflict and correction</button>
+    <button class="preset" data-preset="slot" aria-pressed="false">Slot by slot</button>
+    <button class="preset" data-preset="move" aria-pressed="false">Reschedule and cancel</button>
+  </div>
+
+  <div class="grid">
+    <section class="card" aria-label="Dialogue">
+      <h2 id="sceneTitle">Conflict and correction</h2>
+      <p class="sub" id="sceneSub">Fixed clock: Monday, December 21, 2026, 9:00 AM Eastern.</p>
+      <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+      <div class="chat" id="chat"></div>
+      <div class="chips" id="chips"></div>
+      <div class="actions">
+        <button class="btn primary" id="nextBtn">Start the call</button>
+        <button class="btn ghost" id="resetBtn">Restart</button>
+      </div>
+      <p class="sr" aria-live="polite" id="live"></p>
+    </section>
+
+    <div>
+      <section class="card" aria-label="Booking slots" style="margin-bottom:20px">
+        <h2>Slots</h2>
+        <p class="sub">Filled only from what the caller actually said.</p>
+        <div class="slots" id="slots"></div>
+        <div class="note" id="stateNote"><b>State:</b> start. Nothing is written yet.</div>
+      </section>
+      <section class="card" aria-label="Calendar">
+        <h2 id="calTitle">Tuesday, December 22</h2>
+        <p class="sub">Haircut calendar. Business hours 9 AM to 5 PM.</p>
+        <div class="day" id="day"></div>
+        <div class="note" id="calNote"><b>Calendar:</b> 2:00 PM is already booked.</div>
+      </section>
+    </div>
+  </div>
+
+  <section class="how" aria-label="How it works">
+    <div class="step"><span class="n">1</span><h3>Ambiguity is a question</h3><p>Tomorrow at 2 triggers an AM or PM prompt. A time with no timezone triggers a timezone confirmation before anything is written.</p></div>
+    <div class="step"><span class="n">2</span><h3>Conflicts offer a way out</h3><p>A taken slot returns the nearest open alternatives. Only the rejected slot clears. Name, contact, and service survive recovery.</p></div>
+    <div class="step"><span class="n">3</span><h3>Yes means yes, once</h3><p>No write happens without an explicit yes. Idempotency keys make a repeated confirmation return the original booking, never a second one.</p></div>
+  </section>
+</main>
+
+<footer>
+  <p>Sample data in the browser. The Go service runs the same dialogue core with a voice adapter boundary.</p>
+  <p><a href="https://github.com/mekala27-45/bookline">View the repository on GitHub</a></p>
+</footer>
+
+<script>
+"use strict";
+var SLOT_DEFS=[["service","Service"],["date","Date"],["time","Time"],["zone","Timezone"],["name","Name"],["contact","Contact"]];
+var TIMES=["9:00 AM","9:30 AM","10:00 AM","10:30 AM","11:00 AM","11:30 AM","12:00 PM","12:30 PM","1:00 PM","1:30 PM","2:00 PM","2:30 PM","3:00 PM","3:30 PM","4:00 PM","4:30 PM"];
+
+var SCENES={
+  conflict:{
+    title:"Conflict and correction",
+    sub:"Fixed clock: Monday, December 21, 2026, 9:00 AM Eastern.",
+    calTitle:"Tuesday, December 22", calSub:"Haircut calendar. Business hours 9 AM to 5 PM.",
+    taken:["2:00 PM"], open:[], picked:null,
+    calNote:"<b>Calendar:</b> 2:00 PM is already booked.",
+    steps:[
+      {who:"caller",text:"Hi, I want to book a haircut tomorrow at 2",slots:{service:"Haircut",date:"Tue, Dec 22"},asking:"time",state:"collecting. The hour is ambiguous, so nothing is assumed.",chip:"PM"},
+      {who:"agent",text:"Is that 2 AM or 2 PM?",asking:"time",state:"confirm meridiem. Waiting on the caller.",chip:"PM"},
+      {who:"caller",text:"PM",slots:{time:"2:00 PM"},asking:"name",state:"collecting. Time resolved to 2:00 PM.",chip:"Sam Lee, sam@example.com"},
+      {who:"agent",text:"What name should the booking be under?",asking:"name",state:"collecting contact details.",chip:"Sam Lee, sam@example.com"},
+      {who:"caller",text:"My name is Sam Lee, email sam@example.com",slots:{name:"Sam Lee",contact:"sam@example.com"},asking:"zone",state:"collecting. Timezone still unconfirmed.",chip:"Yes, Eastern"},
+      {who:"agent",text:"I have that time in Eastern time. Is that the right timezone?",asking:"zone",state:"confirm timezone before any write.",chip:"Yes, Eastern"},
+      {who:"caller",text:"Yes",slots:{zone:"Eastern (EST)"},state:"checking the calendar for conflicts.",chip:"2:30 PM"},
+      {who:"agent",kind:"alert",text:"Tuesday, December 22 at 2:00 PM EST is already booked for haircut. Open times that day include 1:00 PM, 1:30 PM, 2:30 PM. Which works?",open:["1:00 PM","1:30 PM","2:30 PM"],asking:"time",clear:["time"],state:"conflict recovery. Only the time slot cleared.",calNote:"<b>Conflict:</b> 2:00 PM taken. Nearest open times offered.",chip:"2:30 PM"},
+      {who:"caller",text:"2:30 PM",slots:{time:"2:30 PM"},picked:"2:30 PM",state:"ready for explicit confirmation.",chip:"Actually 3 PM instead"},
+      {who:"agent",text:"Please confirm: haircut on Tuesday, December 22 at 2:30 PM EST for Sam Lee, confirmation to sam@example.com. Say yes to book.",state:"confirm booking. No write yet.",chip:"Actually 3 PM instead"},
+      {who:"caller",text:"Actually make it 3 PM instead",slots:{time:"3:00 PM"},picked:"3:00 PM",state:"correction applied. Every other slot survived.",chip:"Yes, book it"},
+      {who:"agent",text:"Please confirm: haircut on Tuesday, December 22 at 3:00 PM EST for Sam Lee, confirmation to sam@example.com. Say yes to book.",state:"confirm booking again after correction.",chip:"Yes, book it"},
+      {who:"caller",text:"Yes",state:"explicit yes received. Writing once, with an idempotency key.",chip:null},
+      {who:"agent",kind:"done",text:"Booked. Haircut on Tuesday, December 22 at 3:00 PM EST for Sam Lee. Booking reference BK-0002.",state:"done. Confirmation and reminder payloads are pending named approval. Nothing sent yet.",calNote:"<b>Booked:</b> 3:00 PM held for Sam Lee, reference BK-0002."}
+    ]
+  },
+  slot:{
+    title:"Slot by slot",
+    sub:"One prompt at a time. Bare answers keep the working intent.",
+    calTitle:"Wednesday, December 23", calSub:"Dental cleaning calendar. Business hours 9 AM to 5 PM.",
+    taken:["9:00 AM","11:30 AM"], open:[], picked:null,
+    calNote:"<b>Calendar:</b> Wednesday morning has room at 10:00 AM.",
+    steps:[
+      {who:"caller",text:"I need an appointment",asking:"service",state:"collecting. No service named yet.",chip:"Dental cleaning"},
+      {who:"agent",text:"Which service? Options are haircut, dental cleaning, consultation, physical therapy, oil change.",asking:"service",state:"collecting service from the catalog.",chip:"Dental cleaning"},
+      {who:"caller",text:"Dental cleaning",slots:{service:"Dental cleaning"},asking:"date",state:"collecting date.",chip:"Wednesday"},
+      {who:"agent",text:"What date for the dental cleaning?",asking:"date",state:"collecting date.",chip:"Wednesday"},
+      {who:"caller",text:"Wednesday",slots:{date:"Wed, Dec 23"},asking:"time",state:"bare weekday means the next occurrence after today.",chip:"10 AM"},
+      {who:"agent",text:"What time on Wednesday, December 23?",asking:"time",state:"collecting time.",chip:"10 AM"},
+      {who:"caller",text:"10 AM",slots:{time:"10:00 AM"},picked:"10:00 AM",asking:"name",state:"collecting name.",chip:"Priya Nair"},
+      {who:"agent",text:"What name should the booking be under?",asking:"name",state:"collecting name.",chip:"Priya Nair"},
+      {who:"caller",text:"My name is Priya Nair",slots:{name:"Priya Nair"},asking:"contact",state:"collecting contact channel.",chip:"priya@example.com"},
+      {who:"agent",text:"What email or phone number should the confirmation go to?",asking:"contact",state:"collecting contact channel.",chip:"priya@example.com"},
+      {who:"caller",text:"priya@example.com",slots:{contact:"priya@example.com"},asking:"zone",state:"timezone confirmation still required.",chip:"Yes, Eastern"},
+      {who:"agent",text:"I have that time in Eastern time. Is that the right timezone?",asking:"zone",state:"confirm timezone before any write.",chip:"Yes, Eastern"},
+      {who:"caller",text:"Yes",slots:{zone:"Eastern (EST)"},state:"all slots filled. Ready to confirm.",chip:"Yes, book it"},
+      {who:"agent",text:"Please confirm: dental cleaning on Wednesday, December 23 at 10:00 AM EST for Priya Nair, confirmation to priya@example.com. Say yes to book.",state:"confirm booking. No write yet.",chip:"Yes, book it"},
+      {who:"caller",text:"Yes",state:"explicit yes received. Writing once.",chip:null},
+      {who:"agent",kind:"done",text:"Booked. Dental cleaning on Wednesday, December 23 at 10:00 AM EST for Priya Nair. Booking reference BK-0001.",state:"done. Payloads pending named approval.",calNote:"<b>Booked:</b> 10:00 AM held for Priya Nair, reference BK-0001."}
+    ]
+  },
+  move:{
+    title:"Reschedule and cancel",
+    sub:"Existing bookings move and cancel with the same confirmation rules.",
+    calTitle:"Thursday, December 24", calSub:"Consultation calendar. Business hours 9 AM to 5 PM.",
+    taken:["10:00 AM"], open:[], picked:null,
+    calNote:"<b>Calendar:</b> Thursday 3:00 PM is open.",
+    steps:[
+      {who:"caller",text:"I need to reschedule booking BK-0001",slots:{service:"Consultation",date:"Tue, Dec 22",time:"10:00 AM",zone:"Eastern (EST)"},asking:"date",state:"reschedule intent locked. Bare answers will not become a new booking.",chip:"Thursday at 3 PM Eastern"},
+      {who:"agent",text:"Booking BK-0001 is consultation on Tuesday, December 22 at 10:00 AM EST. What new date works?",asking:"date",state:"collecting the new slot. Service and contact carry over.",chip:"Thursday at 3 PM Eastern"},
+      {who:"caller",text:"Thursday at 3 PM Eastern",slots:{date:"Thu, Dec 24",time:"3:00 PM"},picked:"3:00 PM",state:"new slot validated against hours and conflicts.",chip:"Yes, move it"},
+      {who:"agent",text:"Move booking BK-0001, consultation, to Thursday, December 24 at 3:00 PM EST? Say yes to confirm.",state:"confirm reschedule. Original booking untouched until yes.",chip:"Yes, move it"},
+      {who:"caller",text:"Yes",state:"explicit yes received. Moving the booking.",chip:null},
+      {who:"agent",kind:"done",text:"Done. Booking BK-0001, consultation, is moved to Thursday, December 24 at 3:00 PM EST.",state:"done. Same reference, new time.",calNote:"<b>Moved:</b> BK-0001 now sits at Thursday 3:00 PM."},
+      {who:"caller",text:"Cancel my appointment, email priya@example.com",slots:{service:"Dental cleaning",date:"Wed, Dec 23",time:"10:00 AM",name:"Priya Nair",contact:"priya@example.com"},picked:null,state:"cancel intent. Matching booking found by contact.",chip:"Yes, cancel it"},
+      {who:"agent",kind:"alert",text:"I found booking BK-0001, dental cleaning on Wednesday, December 23 at 10:00 AM EST for Priya Nair. Should I cancel it?",state:"confirm cancel. Cancel always asks first.",chip:"Yes, cancel it"},
+      {who:"caller",text:"Yes",state:"explicit yes received. Cancelling.",chip:null},
+      {who:"agent",kind:"done",text:"Cancelled. Booking BK-0001, dental cleaning on Wednesday, December 23 at 10:00 AM EST, is cancelled.",state:"cancelled. Cancellation payload pending named approval.",calNote:"<b>Cancelled:</b> the slot is open again."}
+    ]
+  }
+};
+
+var current="conflict", idx=0, slots={}, taken=[], open=[], picked=null;
+var chat=document.getElementById("chat"), chips=document.getElementById("chips"),
+    nextBtn=document.getElementById("nextBtn"), bar=document.getElementById("bar"),
+    live=document.getElementById("live");
+
+function renderSlots(asking){
+  var html="";
+  SLOT_DEFS.forEach(function(d){
+    var v=slots[d[0]];
+    var cls="slot"+(v?" filled":"")+(asking===d[0]?" asking":"");
+    html+='<div class="'+cls+'"><span>'+d[1]+'</span><b>'+(v||"Not set")+'</b></div>';
+  });
+  document.getElementById("slots").innerHTML=html;
+}
+function renderDay(){
+  var html="";
+  TIMES.forEach(function(t){
+    var cls="time";
+    if(picked===t)cls+=" picked";
+    else if(taken.indexOf(t)>-1)cls+=" taken";
+    else if(open.indexOf(t)>-1)cls+=" open";
+    html+='<div class="'+cls+'">'+t+'</div>';
+  });
+  document.getElementById("day").innerHTML=html;
+}
+function reset(name){
+  current=name; idx=0; slots={}; picked=null; open=[];
+  var s=SCENES[name]; taken=s.taken.slice();
+  document.getElementById("sceneTitle").textContent=s.title;
+  document.getElementById("sceneSub").textContent=s.sub;
+  document.getElementById("calTitle").textContent=s.calTitle;
+  document.querySelector('[aria-label="Calendar"] .sub').textContent=s.calSub;
+  document.getElementById("calNote").innerHTML=s.calNote;
+  document.getElementById("stateNote").innerHTML="<b>State:</b> start. Nothing is written yet.";
+  chat.innerHTML='<div class="msg agent"><span class="who">Front desk</span>Press start, or tap a suggested reply as the call unfolds.</div>';
+  chips.innerHTML=""; bar.style.width="0%";
+  nextBtn.disabled=false; nextBtn.textContent="Start the call";
+  renderSlots(null); renderDay();
+  document.querySelectorAll(".preset").forEach(function(b){
+    b.setAttribute("aria-pressed", b.dataset.preset===name ? "true" : "false");
+  });
+}
+function advance(){
+  var s=SCENES[current];
+  if(idx>=s.steps.length)return;
+  if(idx===0)chat.innerHTML="";
+  var step=s.steps[idx]; idx++;
+  if(step.clear)step.clear.forEach(function(k){delete slots[k];});
+  if(step.slots)Object.keys(step.slots).forEach(function(k){slots[k]=step.slots[k];});
+  if(step.open)open=step.open.slice();
+  if("picked" in step)picked=step.picked;
+  var div=document.createElement("div");
+  div.className="msg "+step.who+(step.kind?" "+step.kind:"");
+  var who=document.createElement("span"); who.className="who";
+  who.textContent=step.who==="caller"?"Caller":"Bookline agent";
+  div.appendChild(who);
+  div.appendChild(document.createTextNode(step.text));
+  chat.appendChild(div);
+  div.scrollIntoView({behavior:"smooth",block:"nearest"});
+  live.textContent=step.text;
+  if(step.state)document.getElementById("stateNote").innerHTML="<b>State:</b> "+step.state;
+  if(step.calNote)document.getElementById("calNote").innerHTML=step.calNote;
+  renderSlots(step.asking||null); renderDay();
+  bar.style.width=Math.round(idx/s.steps.length*100)+"%";
+  chips.innerHTML="";
+  if(step.chip && idx<s.steps.length){
+    var c=document.createElement("button");
+    c.className="chip"; c.type="button";
+    c.textContent="Reply: "+step.chip;
+    c.addEventListener("click",function(){
+      advance();
+      if(idx<s.steps.length && s.steps[idx-1].who==="caller")advance();
+    });
+    chips.appendChild(c);
+  }
+  if(idx>=s.steps.length){
+    nextBtn.disabled=true; nextBtn.textContent="Call complete";
+    chips.innerHTML="";
+  }else{
+    nextBtn.textContent="Next turn ("+idx+" of "+s.steps.length+")";
+  }
+}
+nextBtn.addEventListener("click",advance);
+document.getElementById("resetBtn").addEventListener("click",function(){reset(current);});
+document.querySelectorAll(".preset").forEach(function(b){
+  b.addEventListener("click",function(){reset(b.dataset.preset);});
+});
+reset("conflict");
+</script>
+</body>
+</html>

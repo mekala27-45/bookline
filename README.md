@@ -10,6 +10,8 @@ approval.
 
 Standard library only. No external modules, no network calls, no keys.
 
+Live demo: https://mekala27-45.github.io/bookline/
+
 ## Who it serves
 
 A front desk that takes appointment calls: a salon, clinic, or service
