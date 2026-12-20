@@ -1,0 +1,4 @@
+/bookline
+*.test
+*.out
+coverage.txt
